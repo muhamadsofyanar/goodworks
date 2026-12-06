@@ -1,10 +1,11 @@
 import os, re, json, time, secrets, sqlite3, datetime as dt, uuid, hashlib
 from pathlib import Path
 from functools import wraps
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote
 import requests as http
 from flask import (Flask, g, request, session, redirect, render_template, abort,
-                   flash, send_from_directory, Response)
+                   flash, send_from_directory, Response, url_for)
 from werkzeug.security import generate_password_hash, check_password_hash
 from markdown import markdown as md_lib
 
@@ -169,6 +170,63 @@ def article(slug):
     jsonld = {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "datePublished": a["published_at"],
               "author": {"@type": "Person", "name": "Muhamad Sofyan AR"}, "url": SITE_URL + "/insights/" + slug}
     return render_template("article.html", seo=seo(a["title"], a["excerpt"] or "", "/insights/" + slug, "article", jsonld), a=a)
+NOTIFICATION_CHANNELS = {
+    "starsender": ("StarSender", "STARSENDER_API_KEY", (
+        ("starsender_to", "Nomor WhatsApp admin", "tel"),
+    )),
+    "mailketing": ("Mailketing", "MAILKETING_API_TOKEN", (
+        ("mailketing_from", "Email pengirim terverifikasi", "email"),
+        ("mailketing_to", "Email admin", "email"),
+    )),
+    "telegram": ("Telegram", "TELEGRAM_BOT_TOKEN", (
+        ("telegram_chat_id", "Chat ID admin", "text"),
+    )),
+}
+
+
+def send_notification(channel, url, headers, payload, success_key):
+    try:
+        response = http.post(url, headers=headers, json=payload, timeout=(2, 3),
+                             allow_redirects=False)
+        if response.ok and response.json().get(success_key) is True:
+            return
+    except (http.RequestException, ValueError, AttributeError):
+        pass
+    app.logger.warning("Pengiriman notifikasi inquiry gagal (%s)", channel)
+
+
+def notify_new_inquiry(inquiry_id):
+    settings = S()
+    title = f"Inquiry GoodWorks #{inquiry_id}"
+    message = f"{title} masuk. Buka {SITE_URL}{url_for('admin_inquiries')}"
+    jobs = []
+    for channel, (_, token_name, fields) in NOTIFICATION_CHANNELS.items():
+        token = os.getenv(token_name, "").strip()
+        destinations = [settings.get(key, "") for key, _, _ in fields]
+        if not token or not all(destinations):
+            continue
+        if channel == "starsender":
+            jobs.append((channel, "https://api.starsender.online/api/send",
+                         {"Authorization": token},
+                         {"messageType": "text", "to": destinations[0], "body": message},
+                         "success"))
+        elif channel == "mailketing":
+            jobs.append((channel, "https://api.mailketing.co.id/api/v2/send",
+                         {"X-Api-Token": token},
+                         {"from_name": "GoodWorks", "from_email": destinations[0],
+                          "recipient": destinations[1], "subject": title, "content": message},
+                         "success"))
+        elif re.fullmatch(r"[0-9]+:[A-Za-z0-9_-]+", token):
+            jobs.append((channel, f"https://api.telegram.org/bot{token}/sendMessage",
+                         {}, {"chat_id": destinations[0], "text": message}, "ok"))
+        else:
+            app.logger.warning("Format TELEGRAM_BOT_TOKEN tidak valid")
+    if jobs:
+        with ThreadPoolExecutor(max_workers=len(jobs)) as executor:
+            for job in jobs:
+                executor.submit(send_notification, *job)
+
+
 @app.route("/contact", methods=["GET", "POST"])
 def contact():
     ok = False; wa_link = None; errors = []
@@ -186,7 +244,13 @@ def contact():
         if need not in NEEDS: errors.append("Pilih jenis kebutuhan.")
         if len(msg) < 10: errors.append("Deskripsi proyek minimal 10 karakter.")
         if not errors:
-            db().execute("INSERT INTO inquiries(name,org,wa,need,message,created) VALUES(?,?,?,?,?,?)", (name, org, wa, need, msg, now())); db().commit(); ok = True
+            cursor = db().execute(
+                "INSERT INTO inquiries(name,org,wa,need,message,created) VALUES(?,?,?,?,?,?)",
+                (name, org, wa, need, msg, now()),
+            )
+            db().commit()
+            ok = True
+            notify_new_inquiry(cursor.lastrowid)
             if S()["whatsapp"]:
                 text = f"Halo GoodWorks, saya {name}" + (f" dari {org}" if org else "") + f". Kebutuhan: {need}. {msg[:300]}"
                 wa_link = "https://wa.me/" + re.sub(r"[^0-9]", "", S()["whatsapp"]) + "?text=" + quote(text, safe="")
@@ -342,6 +406,23 @@ def admin_settings():
         if act == "site":
             for k in ["tagline", "hero_title", "hero_sub", "whatsapp", "email", "github_username", "about_md"]: set_setting(k, f.get(k, "").strip())
             flash("Pengaturan situs disimpan.")
+        elif act == "notifications":
+            channel = f.get("channel", "")
+            if channel not in NOTIFICATION_CHANNELS:
+                abort(400)
+            label, _, fields = NOTIFICATION_CHANNELS[channel]
+            values = [(key, f.get(key, "").strip()) for key, _, _ in fields]
+            if any(len(value) > 254 for _, value in values):
+                flash("Tujuan notifikasi terlalu panjang.")
+            else:
+                update = db()
+                with update:
+                    update.executemany(
+                        "INSERT INTO settings(key,value) VALUES(?,?) "
+                        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                        values,
+                    )
+                flash(f"Pengaturan {label} disimpan.")
         elif act == "cat_add":
             n = f.get("name", "").strip()
             if n: db().execute("INSERT OR IGNORE INTO categories(name,slug,sort) VALUES(?,?,?)", (n, slugify(n), int(f.get("sort") or 0))); db().commit()
@@ -352,7 +433,10 @@ def admin_settings():
             if len(np) < 12: flash("Password minimal 12 karakter.")
             else: db().execute("UPDATE admins SET pwhash=? WHERE username=?", (generate_password_hash(np), session["admin"])); db().commit(); flash("Password diganti.")
         return redirect("/admin/settings")
-    return render_template("admin/settings.html")
+    configured = {channel: bool(os.getenv(token, "").strip())
+                  for channel, (_, token, _) in NOTIFICATION_CHANNELS.items()}
+    return render_template("admin/settings.html", channels=NOTIFICATION_CHANNELS,
+                           configured=configured)
 @app.route("/admin/inquiries")
 @login_required
 def admin_inquiries():
