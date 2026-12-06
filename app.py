@@ -2,7 +2,7 @@ import os, re, json, time, secrets, sqlite3, datetime as dt, uuid, hashlib
 from pathlib import Path
 from functools import wraps
 from concurrent.futures import ThreadPoolExecutor
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 import requests as http
 from flask import (Flask, g, request, session, redirect, render_template, abort,
                    flash, send_from_directory, Response, url_for)
@@ -18,6 +18,11 @@ STATUSES = {"live": "Live Project", "completed": "Completed Project",
             "internal": "Internal Product"}
 NEEDS = ["Website Development", "Application Development",
          "Business Digitalization", "Maintenance & Support", "Lainnya"]
+INQUIRY_STAGES = {
+    "new": "Baru", "contacted": "Dihubungi", "proposal": "Penawaran",
+    "won": "Deal", "done": "Selesai", "lost": "Tidak lanjut",
+}
+INVOICE_STATUSES = {"pending": "Menunggu pembayaran", "paid": "Lunas", "void": "Dibatalkan"}
 DB_PATH = DATA / "goodworks.db"
 app = Flask(__name__)
 app.config.update(SECRET_KEY=os.environ["SECRET_KEY"],
@@ -35,7 +40,20 @@ CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, name TEXT, slug TEXT
  featured INTEGER DEFAULT 0, published INTEGER DEFAULT 1, sort INTEGER DEFAULT 0, gh_json TEXT, created TEXT, updated TEXT);
 CREATE TABLE IF NOT EXISTS services(id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, summary TEXT, items TEXT, icon TEXT, sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS articles(id INTEGER PRIMARY KEY, title TEXT, slug TEXT UNIQUE, excerpt TEXT, body TEXT, published INTEGER DEFAULT 0, published_at TEXT, created TEXT);
-CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY, name TEXT, org TEXT, wa TEXT, need TEXT, message TEXT, created TEXT, handled INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY, name TEXT, org TEXT, wa TEXT, need TEXT, message TEXT, created TEXT, handled INTEGER DEFAULT 0, stage TEXT NOT NULL DEFAULT 'new');
+CREATE TABLE IF NOT EXISTS dp_invoices(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    inquiry_id INTEGER NOT NULL REFERENCES inquiries(id) ON DELETE RESTRICT,
+    amount INTEGER NOT NULL CHECK(amount > 0),
+    moota_url TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','void')),
+    created TEXT NOT NULL,
+    resolved_at TEXT,
+    resolved_by TEXT,
+    payment_ref TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_current_dp ON dp_invoices(inquiry_id) WHERE status IN ('pending','paid');
+CREATE UNIQUE INDEX IF NOT EXISTS one_payment_ref ON dp_invoices(payment_ref) WHERE payment_ref IS NOT NULL;
 """
 ABOUT_DEFAULT = """**Muhamad Sofyan AR** adalah praktisi pengembangan bisnis dan teknologi digital dengan pengalaman lintas bidang: teknologi informasi, manajemen bisnis, pendidikan, legalitas, dan pengembangan manusia.
 
@@ -46,6 +64,7 @@ def db():
     if "db" not in g:
         g.db = sqlite3.connect(DB_PATH); g.db.row_factory = sqlite3.Row
         g.db.execute("PRAGMA journal_mode=WAL")
+        g.db.execute("PRAGMA foreign_keys=ON")
     return g.db
 @app.teardown_appcontext
 def close_db(e=None):
@@ -53,6 +72,11 @@ def close_db(e=None):
     if d: d.close()
 def init_db():
     con = sqlite3.connect(DB_PATH); con.executescript(SCHEMA)
+    with con:
+        con.execute("BEGIN IMMEDIATE")
+        if "stage" not in {column[1] for column in con.execute("PRAGMA table_info(inquiries)")}:
+            con.execute("ALTER TABLE inquiries ADD COLUMN stage TEXT NOT NULL DEFAULT 'new'")
+            con.execute("UPDATE inquiries SET stage='done' WHERE handled=1")
     if not con.execute("SELECT 1 FROM admins LIMIT 1").fetchone():
         u = os.environ.get("ADMIN_USERNAME", "admin"); p = os.environ.get("ADMIN_PASSWORD")
         if not p or len(p) < 12 or p == "ganti-min-12-karakter":
@@ -110,7 +134,9 @@ def headers(r):
     r.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     r.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; frame-ancestors 'none'")
-    if request.path.startswith("/admin"): r.headers["X-Robots-Tag"] = "noindex, nofollow"
+    if request.path.startswith("/admin"):
+        r.headers["X-Robots-Tag"] = "noindex, nofollow"
+        r.headers["Cache-Control"] = "no-store"
     if request.path.startswith(("/static", "/uploads", "/thumb")): r.headers["Cache-Control"] = "public, max-age=604800"
     return r
 def seo(title, desc, path, type="website", jsonld=None, image=True):
@@ -198,7 +224,7 @@ def send_notification(channel, url, headers, payload, success_key):
 def notify_new_inquiry(inquiry_id):
     settings = S()
     title = f"Inquiry GoodWorks #{inquiry_id}"
-    message = f"{title} masuk. Buka {SITE_URL}{url_for('admin_inquiries')}"
+    message = f"{title} masuk. Buka {SITE_URL}{url_for('admin_inquiry_act', iid=inquiry_id)}"
     jobs = []
     for channel, (_, token_name, fields) in NOTIFICATION_CHANNELS.items():
         token = os.getenv(token_name, "").strip()
@@ -440,14 +466,107 @@ def admin_settings():
 @app.route("/admin/inquiries")
 @login_required
 def admin_inquiries():
-    return render_template("admin/inquiries.html", rows=db().execute("SELECT * FROM inquiries ORDER BY id DESC").fetchall())
-@app.route("/admin/inquiries/<int:iid>", methods=["POST"])
+    stage = request.args.get("stage", "")
+    query = "SELECT * FROM inquiries"
+    args = ()
+    if stage:
+        if stage not in INQUIRY_STAGES:
+            abort(400)
+        query += " WHERE stage=?"
+        args = (stage,)
+    rows = db().execute(query + " ORDER BY id DESC", args).fetchall()
+    return render_template("admin/inquiries.html", rows=rows, stages=INQUIRY_STAGES,
+                           selected_stage=stage)
+
+
+def moota_link_valid(value):
+    if len(value) > 2048 or any(c.isspace() or c == chr(92) or ord(c) < 32 for c in value):
+        return False
+    try:
+        url = urlsplit(value)
+        host = url.hostname or ""
+        official = any(host == domain or host.endswith("." + domain)
+                       for domain in ("moota.co", "mootapay.com"))
+        return (url.scheme == "https" and official and url.port in (None, 443)
+                and url.username is None and url.password is None
+                and bool(url.path.strip("/")) and not url.fragment)
+    except ValueError:
+        return False
+
+
+@app.route("/admin/inquiries/<int:iid>", methods=["GET", "POST"])
 @login_required
 def admin_inquiry_act(iid):
+    connection = db()
+    inquiry = connection.execute("SELECT * FROM inquiries WHERE id=?", (iid,)).fetchone()
+    if inquiry is None:
+        abort(404)
+    if request.method == "GET":
+        invoices = connection.execute(
+            "SELECT * FROM dp_invoices WHERE inquiry_id=? ORDER BY id DESC", (iid,)
+        ).fetchall()
+        return render_template("admin/inquiry.html", inquiry=inquiry, invoices=invoices,
+                               stages=INQUIRY_STAGES, invoice_statuses=INVOICE_STATUSES,
+                               can_create=inquiry["stage"] == "won"
+                               and all(invoice["status"] == "void" for invoice in invoices))
+
     check_csrf()
-    if request.form.get("action") == "delete": db().execute("DELETE FROM inquiries WHERE id=?", (iid,))
-    else: db().execute("UPDATE inquiries SET handled=1-handled WHERE id=?", (iid,))
-    db().commit(); return redirect("/admin/inquiries")
+    action = request.form.get("action")
+    if action == "stage":
+        stage = request.form.get("stage")
+        if stage not in INQUIRY_STAGES:
+            abort(400)
+        with connection:
+            connection.execute("UPDATE inquiries SET stage=?, handled=? WHERE id=?",
+                               (stage, int(stage in ("done", "lost")), iid))
+        flash("Status inquiry disimpan.")
+    elif action == "delete":
+        try:
+            with connection:
+                connection.execute("DELETE FROM inquiries WHERE id=?", (iid,))
+        except sqlite3.IntegrityError:
+            flash("Inquiry memiliki riwayat invoice. Ubah status untuk mengarsipkannya.")
+        else:
+            flash("Inquiry dihapus.")
+            return redirect(url_for("admin_inquiries"))
+    elif action == "invoice_create":
+        amount = request.form.get("amount", "").strip()
+        link = request.form.get("moota_url", "").strip()
+        if not re.fullmatch(r"[1-9][0-9]{0,11}", amount) or not moota_link_valid(link):
+            flash("Isi nominal rupiah tanpa pemisah dan tautan pembayaran HTTPS dari Moota.")
+        else:
+            try:
+                with connection:
+                    inserted = connection.execute(
+                        "INSERT INTO dp_invoices(inquiry_id,amount,moota_url,created) "
+                        "SELECT id,?,?,? FROM inquiries WHERE id=? AND stage='won'",
+                        (int(amount), link, now(), iid),
+                    ).rowcount
+                flash("Invoice DP dicatat." if inserted else "Status inquiry harus Deal.")
+            except sqlite3.IntegrityError:
+                flash("Tautan sudah tercatat atau inquiry sudah memiliki invoice DP aktif/lunas.")
+    elif action in ("invoice_paid", "invoice_void"):
+        invoice_id = request.form.get("invoice_id", type=int)
+        reference = request.form.get("payment_ref", "").strip()
+        if action == "invoice_paid" and not (1 <= len(reference) <= 120):
+            flash("Isi referensi transaksi yang sudah diverifikasi di Moota.")
+        else:
+            try:
+                with connection:
+                    changed = connection.execute(
+                        "UPDATE dp_invoices SET status=?,resolved_at=?,resolved_by=?,payment_ref=? "
+                        "WHERE id=? AND inquiry_id=? AND status='pending'",
+                        ("paid" if action == "invoice_paid" else "void", now(), session["admin"],
+                         reference if action == "invoice_paid" else None, invoice_id, iid),
+                    ).rowcount
+                flash("Status invoice disimpan." if changed else "Invoice sudah diproses atau tidak tersedia.")
+            except sqlite3.IntegrityError:
+                flash("Referensi transaksi sudah digunakan pada invoice lain.")
+    else:
+        abort(400)
+    return redirect(url_for("admin_inquiry_act", iid=iid))
+
+
 def github_sync():
     user = S()["github_username"]
     try:

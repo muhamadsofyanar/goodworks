@@ -91,3 +91,7 @@ body.admin{background:#F1F3F7;display:block}
 @media(max-width:960px){.g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}.proj-layout,.about-grid,.contact-grid,.svc-row{grid-template-columns:1fr}.proj-side{position:static}.foot-grid{grid-template-columns:1fr}}
 @media(max-width:680px){.g3,.g4,.g5{grid-template-columns:1fr}.menu{position:fixed;inset:68px 0 auto 0;background:var(--paper);flex-direction:column;padding:20px 24px;border-bottom:1px solid var(--line);display:none}.menu-open .menu{display:flex}.burger{display:flex}.nav-cta .btn{display:none}.stats{gap:28px}section{padding:52px 0}.hero{padding:72px 0 60px}
 .side{position:static;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.side nav{flex-direction:row;flex-wrap:wrap}.side form{margin:0}.admin-main{margin-left:0}}
+.inquiry-table{overflow-x:auto}
+.inquiry-message{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}
+.invoice-card{margin:12px 0}
+.invoice-card p{margin:8px 0}

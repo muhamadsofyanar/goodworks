@@ -1,0 +1,69 @@
+{% extends "admin/base.html" %}
+{% block body %}
+<a href="{{ url_for('admin_inquiries') }}">Kembali ke daftar inquiry</a>
+<h1>Inquiry #{{ inquiry.id }} · {{ inquiry.name }}</h1>
+<div class="card">
+  {% if inquiry.org %}<p>{{ inquiry.org }}</p>{% endif %}
+  <p>{{ inquiry.need }} · {{ inquiry.created }} UTC</p>
+  <p>WhatsApp <a href="https://wa.me/{{ inquiry.wa }}" rel="noopener noreferrer">{{ inquiry.wa }}</a></p>
+  <p class="inquiry-message">{{ inquiry.message }}</p>
+</div>
+<h2>Status inquiry</h2>
+<form method="post" class="form inline">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="action" value="stage">
+  <label>Status
+    <select name="stage">
+      {% for key, label in stages.items() %}
+      <option value="{{ key }}"{% if inquiry.stage == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-sm">Simpan status</button>
+</form>
+<h2>Invoice DP · Moota</h2>
+{% if can_create %}
+<form method="post" class="form card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="action" value="invoice_create">
+  <p>Buat tagihan di Moota untuk nominal yang disepakati, lalu catat tautannya di sini.</p>
+  <label>Nominal DP (Rp)<input name="amount" inputmode="numeric" pattern="[1-9][0-9]{0,11}" maxlength="12" required></label>
+  <label>Tautan pembayaran Moota<input type="url" name="moota_url" maxlength="2048" required></label>
+  <button class="btn btn-sm">Catat invoice DP</button>
+</form>
+{% elif not invoices %}
+<p class="muted">Ubah status ke Deal untuk mencatat invoice DP.</p>
+{% endif %}
+{% for invoice in invoices %}
+<div class="card invoice-card">
+  <h3>DP #{{ invoice.id }} · {{ invoice_statuses[invoice.status] }}</h3>
+  <p>Rp{{ "{:,}".format(invoice.amount).replace(",", ".") }} · {{ invoice.created }} UTC</p>
+  {% if invoice.status == 'pending' %}
+  <p><a href="{{ invoice.moota_url }}" rel="noreferrer">Buka pembayaran Moota</a>. Bagikan tautan ini ke klien.</p>
+  <form method="post" class="form inline" data-confirm="Sudah mencocokkan pembayaran dan nominal di Moota?">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="invoice_paid">
+    <input type="hidden" name="invoice_id" value="{{ invoice.id }}">
+    <label>Referensi transaksi Moota<input name="payment_ref" maxlength="120" required></label>
+    <button class="btn btn-sm">Tandai lunas</button>
+  </form>
+  <form method="post" data-confirm="Batalkan pencatatan invoice DP ini?">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="action" value="invoice_void">
+    <input type="hidden" name="invoice_id" value="{{ invoice.id }}">
+    <button class="link danger">Batalkan pencatatan</button>
+  </form>
+  <p class="muted sm">Kelola pembatalan tautan pembayaran di Moota.</p>
+  {% else %}
+  <p>Diproses {{ invoice.resolved_at }} UTC oleh {{ invoice.resolved_by }}.{% if invoice.payment_ref %} Ref. {{ invoice.payment_ref }}{% endif %}</p>
+  {% endif %}
+</div>
+{% endfor %}
+{% if not invoices %}
+<form method="post" data-confirm="Hapus inquiry ini?">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="action" value="delete">
+  <button class="link danger">Hapus inquiry</button>
+</form>
+{% endif %}
+{% endblock %}

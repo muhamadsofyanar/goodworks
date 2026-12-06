@@ -24,3 +24,14 @@ Di Persistent Storage pasang named volume ke /app/data. Simpan semua ENV lalu De
 Sebelum pindah, catat commit dan mount GoodWorks yang aktif. Cadangkan seluruh /app/data saat aplikasi berhenti agar database, berkas SQLite terkait dan uploads konsisten. Pakai volume GoodWorks yang sama, pastikan UID 10001 memiliki akses tulis dan gunakan satu instance aktif selama perpindahan. Pertahankan SECRET_KEY lama. Jika resource baru dipakai, uji dulu dengan salinan volume dan domain sementara. Hindari memasang volume asli di dua instance sekaligus.
 
 Cek log build dan runtime, lalu /healthz, halaman Portfolio dan login admin. Periksa proyek lama serta gambar unggahan sebelum dan sesudah restart. Jika data lama hilang, periksa nama mount sebelum mulai mengisi konten. Untuk kembali, gunakan commit sebelumnya dan salinan data yang kompatibel.
+
+
+## Inquiry, notifikasi, dan DP
+
+Kelola status dan detail prospek di Admin → Inquiry. Database lama dikonversi saat startup. Inquiry lama dengan status selesai tetap selesai.
+
+Isi tujuan notifikasi di Admin → Pengaturan. Simpan `STARSENDER_API_KEY`, `MAILKETING_API_TOKEN`, dan `TELEGRAM_BOT_TOKEN` sebagai variabel runtime Coolify untuk kanal yang digunakan. Mailketing memerlukan email pengirim dari domain terverifikasi.
+
+Setelah penawaran disetujui, ubah status inquiry ke Deal. Buat invoice atau tautan pembayaran di Moota dan catat nominal serta URL HTTPS Moota di detail inquiry. Bagikan URL Moota ke klien. Cocokkan nominal dan transaksi di Moota sebelum mencatat referensi dan menandai lunas. Status GoodWorks diperbarui oleh admin. Pembatalan catatan di GoodWorks perlu diikuti pengelolaan tagihan di Moota.
+
+Pemeriksaan rilis lokal menggunakan `python tests/release_checks.py` setelah memasang dependensi. Skrip menjalankan 100 pemeriksaan dengan SQLite sementara dan respons API simulasi.

@@ -1,5 +1,32 @@
-{% extends "admin/base.html" %}{% block body %}<h1>Inquiry konsultasi</h1>
-<table class="table"><tr><th>Nama</th><th>Organisasi</th><th>WhatsApp</th><th>Kebutuhan</th><th>Pesan</th><th>Status</th><th></th></tr>
-{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.org }}</td><td><a href="https://wa.me/{{ r.wa }}" rel="noopener">{{ r.wa }}</a></td><td>{{ r.need }}</td><td class="msg">{{ r.message }}</td><td>{{ 'Selesai' if r.handled else 'Baru' }}</td>
-<td><form method="post" action="/admin/inquiries/{{ r.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">{{ 'Buka lagi' if r.handled else 'Tandai selesai' }}</button></form>
-<form method="post" action="/admin/inquiries/{{ r.id }}" data-confirm="Hapus inquiry?"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><button class="link danger">Hapus</button></form></td></tr>{% endfor %}</table>{% endblock %}
+{% extends "admin/base.html" %}
+{% block body %}
+<h1>Inquiry konsultasi</h1>
+<form method="get" class="form inline">
+  <label>Status
+    <select name="stage">
+      <option value="">Semua status</option>
+      {% for key, label in stages.items() %}
+      <option value="{{ key }}"{% if selected_stage == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button class="btn btn-sm">Tampilkan</button>
+</form>
+{% if rows %}
+<div class="inquiry-table">
+  <table class="table">
+    <thead><tr><th>Nama</th><th>Kebutuhan</th><th>Masuk (UTC)</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('admin_inquiry_act', iid=row.id) }}">{{ row.name }}</a>{% if row.org %}<br><span class="muted">{{ row.org }}</span>{% endif %}</td>
+        <td>{{ row.need }}</td><td>{{ row.created }}</td><td>{{ stages[row.stage] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="muted">Belum ada inquiry pada status ini.</p>
+{% endif %}
+{% endblock %}
