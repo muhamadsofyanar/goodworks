@@ -245,7 +245,7 @@ def admin_login():
 @app.route("/admin/logout", methods=["POST"])
 def admin_logout():
     check_csrf(); session.clear(); return redirect("/admin/login")
-@app.route("/admin")
+@app.route("/admin", strict_slashes=False)
 @login_required
 def admin_dash():
     c = lambda q: db().execute(q).fetchone()["n"]

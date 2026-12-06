@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}
+{% block body %}
+<div class="sec-head">
+  <h1>Artikel</h1>
+  <a class="btn btn-sm" href="{{ url_for('admin_article') }}">+ Tambah</a>
+</div>
+{% if rows %}
+<table class="table">
+  <thead><tr><th>Judul</th><th>Status</th><th>Tindakan</th></tr></thead>
+  <tbody>
+    {% for article in rows %}
+    <tr>
+      <td><a href="{{ url_for('admin_article', aid=article.id) }}">{{ article.title }}</a></td>
+      <td>{{ 'Publik' if article.published else 'Draft' }}</td>
+      <td>
+        <form method="post" action="{{ url_for('admin_article_del', aid=article.id) }}" data-confirm="Hapus artikel ini?">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="link danger">Hapus</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Belum ada artikel.</p>
+{% endif %}
+{% endblock %}
