@@ -1,0 +1,4 @@
+<a class="card proj reveal" href="/portfolio/{{ p.slug }}">
+<div class="thumb"><img loading="lazy" width="800" height="500" src="{{ '/uploads/'+p.thumb if p.thumb else '/thumb/'+p.slug+'.svg' }}" alt="{{ p.name }}"></div>
+<div class="card-b"><div class="meta"><span class="badge st-{{ p.status }}">{{ STATUSES[p.status] }}</span><span class="cat">{{ p.cat or 'Uncategorized' }}</span></div>
+<h3>{{ p.name }}</h3><p>{{ p.summary }}</p></div></a>
