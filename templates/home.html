@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<section class="hero"><div class="wrap">
+<p class="eyebrow reveal">Digital Studio · Technology Solutions</p>
+<h1 class="reveal">{{ S.hero_title }}</h1>
+<p class="lead reveal">{{ S.hero_sub }}</p>
+<div class="hero-cta reveal"><a class="btn" href="/contact">Let's Build Something Good.</a><a class="btn ghost" href="/portfolio">Explore Our Work</a></div>
+<div class="stats reveal"><div><strong>{{ n_all }}</strong><span>Proyek terdokumentasi</span></div><div><strong>{{ n_live }}</strong><span>Live terverifikasi</span></div><div><strong>38</strong><span>Repository publik teraudit</span></div></div>
+</div></section>
+<section class="band"><div class="wrap statement reveal"><p class="eyebrow">Brand Statement</p><h2>{{ S.tagline }}</h2>
+<p class="muted">GoodWorks bukan sekadar menjual website. Kami menunjukkan kemampuan mengubah ide, kebutuhan, dan permasalahan menjadi solusi digital yang dapat digunakan.</p></div></section>
+<section><div class="wrap"><div class="sec-head reveal"><p class="eyebrow">Services</p><h2>Layanan unggulan</h2><a class="more" href="/services">Semua layanan →</a></div>
+<div class="grid g4">{% for s in services %}<a class="card svc reveal" href="/services#{{ s.slug }}"><span class="ico">{{ s.icon }}</span><h3>{{ s.title }}</h3><p>{{ s.summary }}</p></a>{% endfor %}</div></div></section>
+<section><div class="wrap"><div class="sec-head reveal"><p class="eyebrow">Featured Projects</p><h2>Karya pilihan</h2><a class="more" href="/portfolio">Semua proyek →</a></div>
+<div class="grid g3">{% for p in projects %}{% include "_card.html" %}{% endfor %}</div></div></section>
+<section class="band"><div class="wrap"><div class="sec-head reveal"><p class="eyebrow">Why GoodWorks</p><h2>Nilai yang kami pegang</h2></div>
+<div class="grid g5 values"><div class="reveal"><h3>Purposeful</h3><p>Setiap produk memiliki tujuan.</p></div><div class="reveal"><h3>Functional</h3><p>Teknologi menyelesaikan masalah nyata.</p></div><div class="reveal"><h3>Reliable</h3><p>Sistem dapat digunakan dan dikembangkan.</p></div><div class="reveal"><h3>Innovative</h3><p>Terbuka pada inovasi dan teknologi baru.</p></div><div class="reveal"><h3>Impactful</h3><p>Manfaat yang terukur.</p></div></div></div></section>
+<section><div class="wrap"><div class="sec-head reveal"><p class="eyebrow">Process</p><h2>Cara kami bekerja</h2></div>
+<div class="grid g4 steps"><div class="reveal"><span>01</span><h3>Discover</h3><p>Audit kebutuhan, proses bisnis, dan bukti yang ada.</p></div><div class="reveal"><span>02</span><h3>Design</h3><p>Arsitektur informasi, alur kerja, dan antarmuka.</p></div><div class="reveal"><span>03</span><h3>Build</h3><p>Implementasi, pengujian, dan validasi bersama.</p></div><div class="reveal"><span>04</span><h3>Care</h3><p>Deployment, pemeliharaan, dan iterasi berkelanjutan.</p></div></div></div></section>
+<section class="cta-band"><div class="wrap reveal"><h2>Let's Build Something Good.</h2><p>Ceritakan ide atau masalah Anda. Kami bantu merumuskan solusi digital yang tepat.</p><a class="btn light" href="/contact">Discuss Your Idea</a></div></section>
+{% endblock %}

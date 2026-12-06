@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+<section class="page-head"><div class="wrap">
+<nav class="crumb"><a href="/portfolio">Portfolio</a> / <span>{{ p.name }}</span></nav>
+<div class="meta"><span class="badge st-{{ p.status }}">{{ STATUSES[p.status] }}</span><span class="cat">{{ p.cat or 'Uncategorized' }}</span></div>
+<h1 class="reveal">{{ p.name }}</h1><p class="lead reveal">{{ p.summary }}</p>
+<div class="hero-cta">{% if p.live_url %}<a class="btn" href="{{ p.live_url }}" rel="noopener">Kunjungi Website</a>{% endif %}{% if p.demo_url %}<a class="btn ghost" href="{{ p.demo_url }}" rel="noopener">Demo</a>{% endif %}{% if p.repo_url %}<a class="btn ghost" href="{{ p.repo_url }}" rel="noopener">Repository</a>{% endif %}</div>
+</div></section>
+<section><div class="wrap proj-layout">
+<div class="proj-main">
+<img class="proj-hero reveal" width="800" height="500" src="{{ '/uploads/'+p.thumb if p.thumb else '/thumb/'+p.slug+'.svg' }}" alt="{{ p.name }}">
+{% if p.problem %}<h2>Permasalahan</h2><p>{{ p.problem }}</p>{% endif %}
+{% if p.solution %}<h2>Solusi</h2><p>{{ p.solution }}</p>{% endif %}
+{% set fs = p.features|jload %}{% if fs %}<h2>Fitur utama</h2><ul class="checks">{% for f in fs %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+</div>
+<aside class="proj-side reveal"><h3>Detail proyek</h3>
+<dl><dt>Status</dt><dd>{{ STATUSES[p.status] }}</dd><dt>Kategori</dt><dd>{{ p.cat or '—' }}</dd>
+{% if gh.pushed_at %}<dt>Update repo</dt><dd>{{ gh.pushed_at[:10] }}</dd>{% endif %}
+{% if gh.language %}<dt>Bahasa utama</dt><dd>{{ gh.language }}</dd>{% endif %}</dl>
+{% set ts = p.tech|jload %}{% if ts %}<h3>Teknologi</h3><div class="tags">{% for t in ts %}<span>{{ t }}</span>{% endfor %}</div>{% endif %}
+<div class="side-cta"><p>Butuh sistem serupa?</p><a class="btn btn-sm" href="/contact">Discuss Your Idea</a></div>
+</aside></div></section>
+{% endblock %}

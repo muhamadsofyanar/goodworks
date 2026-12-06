@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}{% block body %}<h1>Inquiry konsultasi</h1>
+<table class="table"><tr><th>Nama</th><th>Organisasi</th><th>WhatsApp</th><th>Kebutuhan</th><th>Pesan</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.name }}</td><td>{{ r.org }}</td><td><a href="https://wa.me/{{ r.wa }}" rel="noopener">{{ r.wa }}</a></td><td>{{ r.need }}</td><td class="msg">{{ r.message }}</td><td>{{ 'Selesai' if r.handled else 'Baru' }}</td>
+<td><form method="post" action="/admin/inquiries/{{ r.id }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">{{ 'Buka lagi' if r.handled else 'Tandai selesai' }}</button></form>
+<form method="post" action="/admin/inquiries/{{ r.id }}" data-confirm="Hapus inquiry?"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="delete"><button class="link danger">Hapus</button></form></td></tr>{% endfor %}</table>{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}{% block body %}<h1>GitHub</h1>
+<p class="muted">Sinkronisasi mengambil repository publik <strong>{{ S.github_username }}</strong>. Repo yang belum tertaut dibuat sebagai <strong>draft</strong> (tidak tayang) untuk dilengkapi manual. Data kurasi tidak pernah ditimpa. Terakhir sync: {{ S.last_sync or 'belum pernah' }}.</p>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Sinkronkan sekarang</button></form>
+{% if result and result.ok %}<div class="flash">Total {{ result.total }} repo · {{ result.created|length }} draft baru · {{ result.updated|length }} metadata diperbarui.</div>{% if result.created %}<p class="muted sm">Draft baru: {{ result.created|join(', ') }}</p>{% endif %}{% endif %}
+<h2>Proyek tertaut repository</h2><table class="table"><tr><th>Proyek</th><th>Repo</th><th>Update</th><th>Publik</th></tr>
+{% for r in linked %}<tr><td>{{ r.name }}</td><td><a href="{{ r.repo_url }}" rel="noopener">{{ r.repo_url.split('/')[-1] }}</a></td>
+<td>{% if r.gh_json %}{% set m = r.gh_json|jload %}{% if m is mapping %}{{ (m.get('pushed_at') or '')[:10] }}{% endif %}{% endif %}</td><td>{{ 'Ya' if r.published else 'Draft' }}</td></tr>{% endfor %}</table>{% endblock %}

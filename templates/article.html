@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}
+<section class="page-head"><div class="wrap"><nav class="crumb"><a href="/insights">Insights</a> / <span>{{ a.title }}</span></nav>
+<p class="muted sm">{{ (a.published_at or '')[:10] }} · Muhamad Sofyan AR</p><h1 class="reveal">{{ a.title }}</h1></div></section>
+<section><div class="wrap prose reveal">{{ a.body|md|safe }}</div></section>
+<section class="cta-band"><div class="wrap reveal"><h2>Punya kebutuhan serupa?</h2><a class="btn light" href="/contact">Discuss Your Idea</a></div></section>
+{% endblock %}

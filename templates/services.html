@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}
+<section class="page-head"><div class="wrap"><p class="eyebrow reveal">Services</p><h1 class="reveal">Layanan yang menyelesaikan masalah nyata</h1><p class="lead reveal">Dari kehadiran digital hingga sistem kerja internal. Setiap engagement dimulai dari konsultasi — bukan katalog harga.</p></div></section>
+<section><div class="wrap svc-list">{% for s in services %}<article class="svc-row reveal" id="{{ s.slug }}"><div class="svc-l"><span class="ico big">{{ s.icon }}</span><h2>{{ s.title }}</h2><p>{{ s.summary }}</p><a class="btn" href="/contact?need={{ s.title|urlencode }}">Discuss Your Idea</a></div><ul class="checks">{% for i in s.items|jload %}<li>{{ i }}</li>{% endfor %}</ul></article>{% endfor %}</div></section>
+<section class="cta-band"><div class="wrap reveal"><h2>Butuh solusi yang tidak ada di daftar?</h2><p>Ceritakan kebutuhan Anda — kami rancang pendekatannya bersama.</p><a class="btn light" href="/contact">Start a Project</a></div></section>
+{% endblock %}

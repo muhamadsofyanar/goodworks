@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block body %}
+<section class="page-head"><div class="wrap"><p class="eyebrow reveal">Contact</p><h1 class="reveal">Let's Build Something Good.</h1><p class="lead reveal">Ceritakan kebutuhan Anda. Kami balas dengan langkah yang jelas — bukan sekadar penawaran.</p></div></section>
+<section><div class="wrap contact-grid">
+<div class="reveal">{% if ok %}<div class="ok-panel"><h2>Terima kasih — pesan Anda tercatat.</h2><p>Kami akan meninjau dan menghubungi Anda melalui WhatsApp.</p>{% if wa_link %}<a class="btn" href="{{ wa_link }}" rel="noopener">Lanjutkan ke WhatsApp</a>{% endif %}</div>
+{% else %}{% if errors %}<div class="err-panel"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="form" action="/contact"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ts" value="">
+<div class="hp"><label>Website<input name="company_website" tabindex="-1" autocomplete="off"></label></div>
+<label>Nama<input name="name" required value="{{ request.form.get('name','') }}"></label>
+<label>Nama perusahaan / organisasi<input name="org" value="{{ request.form.get('org','') }}"></label>
+<label>Nomor WhatsApp<input name="wa" required inputmode="tel" placeholder="628xxxxxxxxxx" value="{{ request.form.get('wa','') }}"></label>
+<label>Jenis kebutuhan<select name="need">{% for n in NEEDS %}<option {{ 'selected' if request.args.get('need')==n or request.form.get('need')==n }}>{{ n }}</option>{% endfor %}</select></label>
+<label>Deskripsi proyek<textarea name="message" rows="5" required>{{ request.form.get('message','') }}</textarea></label>
+<button class="btn" type="submit">Kirim &amp; Konsultasi</button></form>{% endif %}</div>
+<aside class="reveal"><h3>Kontak langsung</h3>
+{% if S.whatsapp %}<p><a class="btn ghost" href="https://wa.me/{{ S.whatsapp }}" rel="noopener">WhatsApp</a></p>{% endif %}
+{% if S.email %}<p><a href="mailto:{{ S.email }}">{{ S.email }}</a></p>{% endif %}
+<p><a href="https://github.com/{{ S.github_username }}" rel="noopener">github.com/{{ S.github_username }}</a></p>
+<p class="muted sm">Respons pada jam kerja. Data Anda hanya digunakan untuk menindaklanjuti konsultasi.</p></aside>
+</div></section>
+{% endblock %}

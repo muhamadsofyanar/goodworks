@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block body %}
+<section class="page-head"><div class="wrap"><p class="eyebrow reveal">Portfolio</p><h1 class="reveal">Pusat dokumentasi karya</h1><p class="lead reveal">Setiap proyek ditampilkan dengan status apa adanya: live, selesai, dalam pengembangan, eksperimental, atau produk internal. Tidak semua proyek diklaim selesai atau komersial.</p></div></section>
+<section><div class="wrap">
+<form class="filters" method="get" action="/portfolio">
+<div class="chips"><a class="chip {{ 'on' if not cat }}" href="/portfolio{{ '?status='+status if status }}">Semua</a>{% for c in cats %}<a class="chip {{ 'on' if cat==c.slug }}" href="/portfolio?category={{ c.slug }}{{ '&status='+status if status }}">{{ c.name }}</a>{% endfor %}</div>
+<select name="status" data-submit-on-change><option value="">Semua status</option>{% for k,v in STATUSES.items() %}<option value="{{ k }}" {{ 'selected' if status==k }}>{{ v }}</option>{% endfor %}</select>
+{% if cat %}<input type="hidden" name="category" value="{{ cat }}">{% endif %}
+</form>
+<p class="muted count">{{ projects|length }} proyek</p>
+<div class="grid g3">{% for p in projects %}{% include "_card.html" %}{% endfor %}</div>
+{% if not projects %}<p class="empty">Tidak ada proyek pada filter ini.</p>{% endif %}
+</div></section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}{% block body %}<h1>Layanan</h1>
+{% for r in rows %}<details class="card edit-card"><summary><strong>{{ r.icon }} {{ r.title }}</strong> <span class="muted">{{ 'aktif' if r.active else 'nonaktif' }}</span></summary>
+<form method="post" class="form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ r.id }}">
+<label>Judul<input name="title" value="{{ r.title }}"></label><label>Ringkasan<textarea name="summary" rows="2">{{ r.summary }}</textarea></label>
+<label>Item (satu per baris)<textarea name="items" rows="5">{{ r.items|jload|join('\n') }}</textarea></label>
+<div class="frow"><label>Ikon<input name="icon" value="{{ r.icon }}"></label><label>Urutan<input type="number" name="sort" value="{{ r.sort }}"></label><label class="ck"><input type="checkbox" name="active" {{ 'checked' if r.active }}> Aktif</label></div>
+<button class="btn btn-sm">Simpan</button> <button class="link danger" name="action" value="delete" formnovalidate>Hapus</button></form></details>{% endfor %}
+<h2>Tambah layanan</h2><form method="post" class="form card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Judul<input name="title" required></label><label>Ringkasan<textarea name="summary" rows="2"></textarea></label><label>Item (satu per baris)<textarea name="items" rows="4"></textarea></label>
+<div class="frow"><label>Ikon<input name="icon" value="◆"></label><label>Urutan<input type="number" name="sort" value="9"></label><label class="ck"><input type="checkbox" name="active" checked> Aktif</label></div>
+<button class="btn btn-sm">Tambah</button></form>{% endblock %}

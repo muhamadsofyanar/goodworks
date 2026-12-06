@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}{% block body %}<h1>{{ 'Edit' if a else 'Tambah' }} Artikel</h1>
+<form method="post" class="form wide"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Judul<input name="title" required value="{{ a.title if a else '' }}"></label><label>Slug (opsional)<input name="slug" value="{{ a.slug if a else '' }}"></label>
+<label>Ringkasan<textarea name="excerpt" rows="2">{{ a.excerpt if a else '' }}</textarea></label><label>Isi (Markdown)<textarea name="body" rows="14">{{ a.body if a else '' }}</textarea></label>
+<div class="frow checks-inline"><label><input type="checkbox" name="published" {{ 'checked' if a and a.published }}> Publikasikan</label><label>Tanggal terbit<input name="published_at" value="{{ a.published_at if a else '' }}" placeholder="YYYY-MM-DD HH:MM:SS"></label></div>
+<button class="btn">Simpan</button> <a class="btn ghost" href="/admin/articles">Batal</a></form>{% endblock %}

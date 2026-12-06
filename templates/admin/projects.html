@@ -1,0 +1,4 @@
+{% extends "admin/base.html" %}{% block body %}<div class="sec-head"><h1>Proyek</h1><a class="btn btn-sm" href="/admin/projects/new">+ Tambah</a></div>
+<table class="table"><tr><th>Nama</th><th>Kategori</th><th>Status</th><th>Featured</th><th>Publik</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="/admin/projects/{{ r.id }}">{{ r.name }}</a></td><td>{{ r.cat or '—' }}</td><td><span class="badge st-{{ r.status }}">{{ STATUSES[r.status] }}</span></td><td>{{ '★' if r.featured }}</td><td>{{ 'Ya' if r.published else 'Draft' }}</td>
+<td><form method="post" action="/admin/projects/{{ r.id }}/delete" data-confirm="Hapus proyek ini?"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link danger">Hapus</button></form></td></tr>{% endfor %}</table>{% endblock %}

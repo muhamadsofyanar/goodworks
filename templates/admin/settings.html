@@ -1,0 +1,10 @@
+{% extends "admin/base.html" %}{% block body %}<h1>Pengaturan</h1>
+<h2>Situs &amp; kontak</h2><form method="post" class="form card"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="site">
+<label>Tagline<input name="tagline" value="{{ S.tagline }}"></label><label>Hero judul<input name="hero_title" value="{{ S.hero_title }}"></label><label>Hero sub<textarea name="hero_sub" rows="2">{{ S.hero_sub }}</textarea></label>
+<div class="frow"><label>WhatsApp (angka, mis. 628xxx)<input name="whatsapp" value="{{ S.whatsapp }}"></label><label>Email<input name="email" value="{{ S.email }}"></label><label>GitHub username<input name="github_username" value="{{ S.github_username }}"></label></div>
+<label>Profil About (Markdown)<textarea name="about_md" rows="6">{{ S.about_md }}</textarea></label><button class="btn btn-sm">Simpan</button></form>
+<h2>Kategori</h2><table class="table"><tr><th>Nama</th><th>Slug</th><th></th></tr>{% for c in cats %}<tr><td>{{ c.name }}</td><td>{{ c.slug }}</td>
+<td><form method="post" data-confirm="Hapus kategori? Proyek terkait menjadi tanpa kategori."><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="cat_del"><input type="hidden" name="id" value="{{ c.id }}"><button class="link danger">Hapus</button></form></td></tr>{% endfor %}</table>
+<form method="post" class="form inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="cat_add"><input name="name" placeholder="Nama kategori" required><input type="number" name="sort" value="9" style="width:80px"><button class="btn btn-sm">Tambah</button></form>
+<p class="muted sm">Status proyek tetap: {% for v in STATUSES.values() %}{{ v }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+<h2>Ganti password</h2><form method="post" class="form inline"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="password"><input type="password" name="new_password" placeholder="Password baru (min 12)" required><button class="btn btn-sm">Ganti</button></form>{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "admin/base.html" %}{% block body %}<h1>{{ 'Edit' if p else 'Tambah' }} Proyek</h1>
+<form method="post" enctype="multipart/form-data" class="form wide"><input type="hidden" name="csrf" value="{{ csrf }}">
+<input type="hidden" name="thumb_current" value="{{ p.thumb if p else '' }}">
+<div class="frow"><label>Nama<input name="name" required value="{{ p.name if p else '' }}"></label><label>Slug (opsional)<input name="slug" value="{{ p.slug if p else '' }}"></label></div>
+<div class="frow"><label>Kategori<select name="category">{% for c in cats %}<option value="{{ c.slug }}" {{ 'selected' if p and p.category_id==c.id }}>{{ c.name }}</option>{% endfor %}</select></label>
+<label>Status<select name="status">{% for k,v in STATUSES.items() %}<option value="{{ k }}" {{ 'selected' if p and p.status==k }}>{{ v }}</option>{% endfor %}</select></label>
+<label>Urutan<input type="number" name="sort" value="{{ p.sort if p else 0 }}"></label></div>
+<label>Ringkasan<textarea name="summary" rows="2">{{ p.summary if p else '' }}</textarea></label>
+<label>Permasalahan<textarea name="problem" rows="3">{{ p.problem if p else '' }}</textarea></label>
+<label>Solusi<textarea name="solution" rows="3">{{ p.solution if p else '' }}</textarea></label>
+<label>Fitur (satu per baris)<textarea name="features" rows="4">{{ p.features|jload|join('\n') if p else '' }}</textarea></label>
+<label>Teknologi (pisahkan koma)<input name="tech" value="{{ p.tech|jload|join(', ') if p else '' }}"></label>
+<div class="frow"><label>URL Repository<input name="repo_url" value="{{ p.repo_url if p else '' }}"></label><label>URL Live<input name="live_url" value="{{ p.live_url if p else '' }}"></label><label>URL Demo<input name="demo_url" value="{{ p.demo_url if p else '' }}"></label></div>
+<label>Thumbnail (PNG/JPG/WebP, maks 4MB)<input type="file" name="thumb" accept=".png,.jpg,.jpeg,.webp"></label>
+{% if p and p.thumb %}<p><img class="thumb-prev" src="/uploads/{{ p.thumb }}" alt=""></p>{% endif %}
+<div class="frow checks-inline"><label><input type="checkbox" name="featured" {{ 'checked' if p and p.featured }}> Featured</label><label><input type="checkbox" name="published" {{ 'checked' if (p and p.published) or not p }}> Publikasikan</label></div>
+<button class="btn">Simpan</button> <a class="btn ghost" href="/admin/projects">Batal</a></form>{% endblock %}

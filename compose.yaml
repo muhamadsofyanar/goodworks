@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    expose: ["8000"]
+    environment:
+      - SECRET_KEY=${SECRET_KEY}
+      - SITE_URL=${SITE_URL:-https://goodworks.biz.id}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - GITHUB_USERNAME=${GITHUB_USERNAME:-muhamadsofyanar}
+      - DATA_DIR=/app/data
+    volumes: [goodworks_data:/app/data]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  goodworks_data:

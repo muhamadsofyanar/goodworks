@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}
+<section class="page-head"><div class="wrap"><p class="eyebrow reveal">Insights</p><h1 class="reveal">Catatan pengembangan</h1><p class="lead reveal">Teknologi, pengembangan website &amp; aplikasi, dan digitalisasi bisnis — ditulis dari proses kerja nyata.</p></div></section>
+<section><div class="wrap grid g3">{% for a in articles %}<a class="card reveal" href="/insights/{{ a.slug }}"><div class="card-b"><p class="muted sm">{{ (a.published_at or '')[:10] }}</p><h3>{{ a.title }}</h3><p>{{ a.excerpt }}</p></div></a>{% endfor %}</div>
+{% if not articles %}<div class="wrap"><p class="empty">Belum ada artikel.</p></div>{% endif %}</section>
+{% endblock %}

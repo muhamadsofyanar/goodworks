@@ -1,0 +1,5 @@
+{% extends "admin/base.html" %}{% block body %}<h1>Dashboard</h1>
+<div class="grid g5 stat-cards"><div class="card"><strong>{{ stats.projects }}</strong><span>Proyek</span></div><div class="card"><strong>{{ stats.live }}</strong><span>Live</span></div><div class="card"><strong>{{ stats.drafts }}</strong><span>Draft</span></div><div class="card"><strong>{{ stats.articles }}</strong><span>Artikel</span></div><div class="card"><strong>{{ stats.inquiries }}</strong><span>Inquiry baru</span></div></div>
+<div class="sec-head"><h2>Inquiry terbaru</h2><a class="more" href="/admin/inquiries">Semua →</a></div>
+<table class="table"><tr><th>Nama</th><th>Kebutuhan</th><th>Waktu</th></tr>{% for r in recent %}<tr><td>{{ r.name }}</td><td>{{ r.need }}</td><td>{{ r.created }}</td></tr>{% else %}<tr><td colspan="3">Belum ada inquiry.</td></tr>{% endfor %}</table>
+<p><a class="btn btn-sm" href="/admin/projects/new">+ Tambah Proyek</a> <a class="btn ghost btn-sm" href="/admin/github">Sinkronkan GitHub</a></p>{% endblock %}
